@@ -58,6 +58,8 @@ enum Cmd {
     Rm(TerminalParams),
     /// Set labels (key=value; key= removes).
     Label(LabelParams),
+    /// Make a terminal your child, or another terminal's (--parent).
+    Adopt(crate::api::AdoptParams),
     /// Keep a live terminal after loss (--off disables).
     Keep(crate::api::KeepParams),
     /// Paste text into a terminal and press Enter (waits for a person's unfinished draft).
@@ -517,6 +519,12 @@ fn run(cmd: Option<Cmd>, json: bool, asked: bool) -> Result<Option<Out>, RpcErro
             let human = describe(&r);
             Out { json: r, human }
         }
+        Cmd::Adopt(mut p) => {
+            p.caller = Some(caller());
+            let r = call("terminal.adopt", to(&p))?;
+            let human = describe(&r);
+            Out { json: r, human }
+        }
         Cmd::Label(p) => {
             let r = call("terminal.label", to(&p))?;
             let human = describe(&r);
@@ -875,6 +883,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("kill", "terminal.kill"),
     ("rm", "terminal.rm"),
     ("label", "terminal.label"),
+    ("adopt", "terminal.adopt"),
     ("keep", "terminal.keep"),
     ("send", "terminal.send"),
     ("wait", "terminal.wait"),

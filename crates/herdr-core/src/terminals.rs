@@ -78,7 +78,7 @@ pub struct Terminal {
     pub reported: bool,
     #[serde(default)]
     pub title: String,
-    /// The terminal that started it (`t3`), set once at start.
+    /// The terminal that started it (`t3`), or adopted it since.
     #[serde(default)]
     pub parent: Option<String>,
     /// Its parent gets notes about it (see `--no-notify`).
@@ -393,6 +393,30 @@ impl Registry {
         Ok(())
     }
 
+    /// Makes `parent`, a live terminal here, the parent of `id`. What the old
+    /// parent never saw is news to the new one.
+    pub fn reparent(&mut self, id: u32, parent: u32) -> Result<(), RpcError> {
+        if !self.terminals.get(&parent).is_some_and(Terminal::is_live) {
+            return Err(RpcError::new("finished", format!("{} has finished", address(parent)), "name a live parent"));
+        }
+        let mut above = Some(parent);
+        while let Some(up) = above {
+            if up == id {
+                let why = format!("{} can't be its own ancestor", address(id));
+                return Err(RpcError::invalid_params(why));
+            }
+            above = self.terminals.get(&up).and_then(|t| t.parent.as_deref()).and_then(parse_id);
+        }
+        let t = self.terminals.get_mut(&id).expect("resolved id");
+        let new = Some(address(parent));
+        if t.parent != new {
+            t.parent = new;
+            t.noted = t.seen;
+            t.told_parent = false;
+        }
+        Ok(())
+    }
+
     /// Finished terminals past retention, for the caller to remove.
     /// Kept a day after its live parent has seen the result (no live parent:
     /// a day after it finished); kept while a live parent hasn't seen it.
@@ -557,6 +581,22 @@ mod tests {
         r.terminals.get_mut(&child).unwrap().seen = 0;
         r.finish(parent, Some(0), None, "exited", 0);
         assert!(r.expired(RETAIN_MS + 10).contains(&child));
+    }
+
+    #[test]
+    fn adoption_never_makes_a_loop_or_a_finished_parent() {
+        let mut r = Registry::default();
+        let top = r.create(new(None), 0).unwrap();
+        let mid = r.create(NewTerminal { parent: Some(address(top)), ..new(None) }, 0).unwrap();
+        let low = r.create(NewTerminal { parent: Some(address(mid)), ..new(None) }, 0).unwrap();
+        for parent in [top, mid, low] {
+            assert_eq!(r.reparent(top, parent).unwrap_err().kind, "invalid_params");
+        }
+        assert_eq!(r.terminals[&top].parent, None);
+        r.reparent(low, top).unwrap();
+        assert_eq!(r.terminals[&low].parent, Some(address(top)));
+        r.finish(mid, Some(0), None, "exited", 0);
+        assert_eq!(r.reparent(low, mid).unwrap_err().kind, "finished");
     }
 
     #[test]

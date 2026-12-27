@@ -23,6 +23,7 @@ Terminals
   kill <t>                    end its program
   rm <t>                      remove a finished terminal
   label <t> k=v...            set labels
+  adopt <t> [--parent <t>]    make it your child, or another terminal's
   keep <t> [--off]            recover lost terminals in place (also run --keep)
                               signal death recovers too; streams end on loss, reattach
 
@@ -74,6 +75,22 @@ Examples
   hc run reviewer "review src/x.rs"        a template with a task
 
 Agent? Run: hc --skill
+```
+
+## hc adopt
+
+```text
+Make a terminal your child, or another terminal's (--parent)
+
+Usage: hc adopt [OPTIONS] <TERMINAL>
+
+Arguments:
+  <TERMINAL>  The terminal: `t7` or a name, on this machine
+
+Options:
+      --json               JSON output even in a terminal
+      --parent <TERMINAL>  Its new parent, a live terminal on this machine (default: the one this runs in)
+  -h, --help               Print help
 ```
 
 ## hc attach

@@ -155,6 +155,45 @@ fn children_end_with_their_parent_unless_they_asked_to_outlive_it() {
 }
 
 #[test]
+fn an_adopted_child_waits_notes_and_ends_with_its_new_parent() {
+    let s = session();
+    let old = run(&s, &[], "stty -echo; r state=idle; sleep 100");
+    let new = run(&s, &[], "stty -echo; r state=idle; while read -r l; do echo \"parent-got:$l\"; done");
+    let missed = run(&s, &["--parent", &old, "--outlive-parent"], "r state=working; w a; exit 3");
+    let busy = run(&s, &["--parent", &old, "--outlive-parent"], "r state=working; w b; r state=done; sleep 100");
+    let tied = run(&s, &["--parent", &new], "r state=idle; sleep 100");
+    s.json(&["kill", &old]);
+    touch(&s, "a");
+    wait_until("exited", || get(&s, &missed)["state"] == "finished");
+
+    assert_eq!(hc_in(&s, &new, &["adopt", &missed])["parent"], new.as_str(), "the caller by default");
+    wait_until("the exit nobody saw", || {
+        text(&s, &new).contains(&format!("parent-got:<hc>{missed} exited (exit 3). Read: hc read {missed}</hc>"))
+    });
+    s.json(&["adopt", &busy, "--parent", &new]);
+    let all = wait_children(&s, &new, "all");
+    std::thread::sleep(Duration::from_millis(300));
+    assert!(!all.is_finished(), "waits for the adopted one too");
+    touch(&s, "b");
+    assert!(ended(&all.join().unwrap()).contains(&busy));
+
+    // Whether a child ends with its parent is not adoption's to change.
+    let last = run(&s, &[], "sleep 100");
+    s.json(&["adopt", &tied, "--parent", &last]);
+    s.json(&["kill", &new]);
+    assert_eq!(get(&s, &tied)["state"], "live");
+    s.json(&["adopt", &busy, "--parent", &last]);
+    s.json(&["kill", &last]);
+    wait_until("ends with its new parent", || get(&s, &tied)["state"] == "finished");
+    assert_eq!(get(&s, &busy)["state"], "live");
+
+    let (_, err) = s.err(&["adopt", &busy]);
+    assert_eq!(err["error"]["kind"], "needs_target", "outside any terminal");
+    let (_, err) = s.err(&["adopt", &busy, "--parent", "elsewhere/t1"]);
+    assert_eq!(err["error"]["kind"], "machine_unknown");
+}
+
+#[test]
 fn only_a_blocked_errored_or_exited_child_is_a_note() {
     let s = session();
     let p = run(&s, &[], "stty -echo; r state=idle; while read -r l; do echo \"parent-got:$l\"; done");

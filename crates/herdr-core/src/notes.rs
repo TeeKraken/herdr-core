@@ -5,6 +5,7 @@ use crate::input::{Step, paste};
 use crate::rpc::RpcError;
 use crate::runtime::{Core, State, now_ms};
 use crate::terminals::{Terminal, parse_id};
+use serde_json::json;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -175,6 +176,17 @@ impl Core {
             }
             _ => {}
         }
+    }
+
+    /// Moves `id` under `parent`: its waits, notes and end now concern that one.
+    pub fn reparent(&self, id: u32, parent: u32) -> Result<(), RpcError> {
+        let mut st = self.lock();
+        let was = st.reg.terminals.get(&id).cloned();
+        st.reg.reparent(id, parent)?;
+        self.save(&st);
+        self.emit_from(&mut st, "parent", id, json!({"parent": crate::terminals::address(parent)}), was.as_ref());
+        drop(self.jobs.send(Job::Notes(parent)));
+        Ok(())
     }
 
     /// The caller looked at `id`; if it is the parent, that news is seen.

@@ -434,6 +434,20 @@ pub struct LabelParams {
 }
 
 #[derive(clap::Args, Serialize, Deserialize, JsonSchema)]
+pub struct AdoptParams {
+    /// The terminal: `t7` or a name, on this machine.
+    pub terminal: String,
+    /// Its new parent, a live terminal on this machine (default: the one this runs in).
+    #[arg(long, value_name = "TERMINAL")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    /// Who asks (its terminal address), set by the CLI.
+    #[arg(skip)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caller: Option<String>,
+}
+
+#[derive(clap::Args, Serialize, Deserialize, JsonSchema)]
 pub struct KeepParams {
     /// The terminal: `t7`, a name, or `machine/t7`.
     pub terminal: String,

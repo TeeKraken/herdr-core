@@ -63,6 +63,9 @@ dialog may be open), fix that, then send the task. Don't blindly resend.
 - `hc wait <t> --output ready`: until it prints `ready`. It only sees output
   printed after the wait starts; if it may already be there, `hc read` first.
 
+Taking over from another agent whose helpers outlived it? `hc adopt <t>` makes
+one your child: its notes and these waits then come to you.
+
 One wait per tool call. Messages to you arrive only after your tool call
 ends, so end it, look at the result, then wait again if needed. A wait that
 returns with `timeout` is a check-in, not a failure. With `message`, the

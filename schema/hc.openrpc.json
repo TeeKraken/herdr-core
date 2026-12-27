@@ -1427,7 +1427,7 @@
           },
           "parent": {
             "default": null,
-            "description": "The terminal that started it (`t3`), set once at start.",
+            "description": "The terminal that started it (`t3`), or adopted it since.",
             "type": [
               "string",
               "null"
@@ -1925,7 +1925,7 @@
           },
           "parent": {
             "default": null,
-            "description": "The terminal that started it (`t3`), set once at start.",
+            "description": "The terminal that started it (`t3`), or adopted it since.",
             "type": [
               "string",
               "null"
@@ -3457,6 +3457,103 @@
           "required": true,
           "schema": {
             "description": "The terminal: `t7`, a name, or `machine/t7`.",
+            "type": "string"
+          }
+        }
+      ],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/Terminal"
+        }
+      }
+    },
+    {
+      "description": "Make another live terminal here the parent: its waits, notes and nesting follow. Whether the child ends with its parent stays as it was started. Local terminals only.",
+      "errors": [
+        {
+          "code": -32000,
+          "data": {
+            "kind": "not_found"
+          },
+          "message": "not_found"
+        },
+        {
+          "code": -32000,
+          "data": {
+            "kind": "machine_unknown"
+          },
+          "message": "machine_unknown"
+        },
+        {
+          "code": -32000,
+          "data": {
+            "kind": "finished"
+          },
+          "message": "finished"
+        },
+        {
+          "code": -32602,
+          "data": {
+            "kind": "invalid_params"
+          },
+          "message": "invalid_params"
+        },
+        {
+          "code": -32000,
+          "data": {
+            "kind": "needs_target"
+          },
+          "message": "needs_target"
+        },
+        {
+          "code": -32000,
+          "data": {
+            "kind": "unavailable"
+          },
+          "message": "unavailable"
+        },
+        {
+          "code": -32000,
+          "data": {
+            "kind": "denied"
+          },
+          "message": "denied"
+        }
+      ],
+      "name": "terminal.adopt",
+      "paramStructure": "by-name",
+      "params": [
+        {
+          "description": "Who asks (its terminal address), set by the CLI.",
+          "name": "caller",
+          "required": false,
+          "schema": {
+            "description": "Who asks (its terminal address), set by the CLI.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "Its new parent, a live terminal on this machine (default: the one this runs in).",
+          "name": "parent",
+          "required": false,
+          "schema": {
+            "description": "Its new parent, a live terminal on this machine (default: the one this runs in).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        {
+          "description": "The terminal: `t7` or a name, on this machine.",
+          "name": "terminal",
+          "required": true,
+          "schema": {
+            "description": "The terminal: `t7` or a name, on this machine.",
             "type": "string"
           }
         }

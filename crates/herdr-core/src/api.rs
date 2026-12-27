@@ -138,6 +138,9 @@ methods! { Ctx<'_>;
     "terminal.label" => terminal_label, LabelParams => Public,
         "Set or remove labels (free-form `key=value`, never interpreted).",
         errors ["not_found", "machine_unknown", "invalid_params", "unavailable", "denied"];
+    "terminal.adopt" => terminal_adopt, AdoptParams => Public,
+        "Make another live terminal here the parent: its waits, notes and nesting follow. Whether the child ends with its parent stays as it was started. Local terminals only.",
+        errors ["not_found", "machine_unknown", "finished", "invalid_params", "needs_target", "unavailable", "denied"];
     "terminal.read" => terminal_read, ReadParams => ReadResult,
         "The screen plus `lines` of history as text, live or finished.",
         errors ["not_found", "machine_unknown", "denied"];
@@ -451,6 +454,19 @@ async fn terminal_label(core: Ctx<'_>, p: LabelParams) -> Result<Public, RpcErro
         let labels = serde_json::to_value(&st.reg.terminals[&id].labels).unwrap_or_default();
         core.emit_from(&mut st, "labels", id, json!({"labels": labels}), was.as_ref());
     }
+    let result = record(core, id).map(Public);
+    core.flush_saved().await?;
+    result
+}
+
+async fn terminal_adopt(core: Ctx<'_>, p: AdoptParams) -> Result<Public, RpcError> {
+    let id = resolve(core, &p.terminal)?;
+    let parent = match (&p.parent, &p.caller) {
+        (Some(parent), _) => resolve(core, parent)?,
+        (None, Some(caller)) if crate::terminals::parse_id(caller).is_some() => resolve(core, caller)?,
+        _ => return Err(RpcError::new("needs_target", "whose child?", "run it inside a terminal, or pass --parent")),
+    };
+    core.reparent(id, parent)?;
     let result = record(core, id).map(Public);
     core.flush_saved().await?;
     result
